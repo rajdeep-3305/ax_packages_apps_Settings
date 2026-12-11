@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     Copyright (C) 2026 Casanova.
+
+     Licensed under the Apache License, Version 2.0 (the "License");
+     you may not use this file except in compliance with the License.
+     You may obtain a copy of the License at
+
+          http://www.apache.org/licenses/LICENSE-2.0
+
+     Unless required by applicable law or agreed to in writing, software
+     distributed under the License is distributed on an "AS IS" BASIS,
+     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+     See the License for the specific language governing permissions and
+     limitations under the License.
+-->
+<resources>
+    <string name="net_bond_title">Network Bonding</string>
+    <string name="net_bond_summary">Combine Wi-Fi and mobile data</string>
+    <string name="netbond_notif_waiting">Waiting for networks</string>
+    <string name="keywords_net_bond">network bonding, network bond, netbond, multi-link, link aggregation, vpn, wi-fi, mobile data, cellular, speed, turbo boost</string>
+    <!-- Main switch on the Network Bonding page. -->
+    <string name="netbond_use">Use Network Bonding</string>
+    <string name="netbond_connection_status">Connection status</string>
+    <string name="netbond_status_off">Off</string>
+    <string name="netbond_status_on">On</string>
+    <string name="netbond_status_starting">Connecting…</string>
+    <string name="netbond_status_permission">Waiting for VPN permission</string>
+    <string name="netbond_waiting_summary">Waiting for Wi-Fi or mobile data. Make sure both are switched on.</string>
+    <plurals name="netbond_status_networks">
+        <item quantity="one">Using %d network</item>
+        <item quantity="other">Bonding %d networks</item>
+    </plurals>
+    <string name="netbond_status_hint_wifi">Turn on Wi-Fi to bond</string>
+    <string name="netbond_status_hint_mobile">Turn on mobile data to bond</string>
+    <string name="netbond_status_dialog_title">Connection details</string>
+    <string name="netbond_status_internet_settings">Internet settings</string>
+    <string name="netbond_status_close">Close</string>
+    <string name="netbond_status_battery_saver">Battery Saver on (Wi\u2011Fi first)</string>
+    <string name="netbond_battery_saver_short">Battery Saver</string>
+    <string name="netbond_status_ipv4_ipv6">IPv4 + IPv6</string>
+    <string name="netbond_status_ipv4_only">IPv4</string>
+    <string name="netbond_status_ipv6_only">IPv6</string>
+
+    <string name="netbond_mode_category_title">Options</string>
+    <string name="netbond_mode_title">Mode</string>
+    <!-- Spoken for the chosen row of the mode picker. -->
+    <string name="netbond_mode_selected">Selected</string>
+    <string name="netbond_mode_turbo_name">Turbo Boost</string>
+    <string name="netbond_mode_adaptive_name">Smart Adaptive</string>
+    <string name="netbond_mode_saver_name">Wi\u2011Fi first</string>
+    <string name="netbond_mode_split_name">Split Evenly</string>
+
+    <!-- Mode row while Battery Saver overrides the chosen mode. %1$s is the mode in use. -->
+    <string name="netbond_mode_battery_saver">%1$s · Battery Saver is on</string>
+
+    <!-- Explanations shown under each choice in the mode picker -->
+    <string name="netbond_mode_turbo_desc">Shares connections between your networks by their speed. A single download isn\u2019t faster.</string>
+    <string name="netbond_mode_adaptive_desc">Like Turbo Boost, but keeps calls and games on the quickest\u2011responding network.</string>
+    <string name="netbond_mode_saver_desc">Uses mobile data only when Wi\u2011Fi isn\u2019t working.</string>
+    <string name="netbond_mode_split_desc">New connections take turns between your networks.</string>
+
+    <string name="netbond_excluded_apps_title">App bypass</string>
+    <string name="netbond_excluded_apps_summary">Bypass the bonded tunnel for banking, streaming, and local network apps</string>
+    <string name="netbond_excluded_apps_dialog_desc">Apps switched on here use your phone\u2019s normal connection instead of bonding. Useful for banking, streaming and local network apps. Changes apply when you leave this page.</string>
+    <string name="netbond_excluded_apps_none">None</string>
+    <plurals name="netbond_excluded_apps_count">
+        <item quantity="one">%d app bypassed</item>
+        <item quantity="other">%d apps bypassed</item>
+    </plurals>
+
+    <string name="netbond_live_statistics">Live statistics</string>
+    <string name="netbond_download_label">↓ Download</string>
+    <string name="netbond_upload_label">↑ Upload</string>
+    <string name="netbond_transferred">Transferred this session</string>
+    <string name="netbond_networks">Networks</string>
+    <string name="netbond_network_up">Connected</string>
+    <string name="netbond_network_checking">Checking internet access</string>
+    <string name="netbond_network_no_internet">No internet access</string>
+    <plurals name="netbond_open_connections">
+        <item quantity="one">%d open connection</item>
+        <item quantity="other">%d open connections</item>
+    </plurals>
+    <string name="netbond_details_transferred">%1$s transferred</string>
+    <string name="netbond_details_meta">%1$s · %2$d%% share · %3$d active</string>
+    <string name="netbond_details_meta_idle">%1$s · %2$d active</string>
+    <!-- Download and upload rate of one network. -->
+    <string name="netbond_network_rates">↓ %1$s  ↑ %2$s</string>
+    <!-- Share of this session's traffic carried by one network, then its rates. -->
+    <string name="netbond_network_share">%1$d%% of traffic · %2$s</string>
+    <string name="netbond_last_minute">Traffic activity</string>
+    <string name="netbond_chart_start">60 seconds ago</string>
+    <string name="netbond_chart_end">Now</string>
+    <!-- Network name and its current combined upload/download rate. -->
+    <string name="netbond_chart_series">%1$s: %2$s</string>
+    <!-- Accessibility summary: chart time range and series with current rates. -->
+    <string name="netbond_chart_description">Combined traffic over the last 60 seconds. %1$s</string>
+    <string name="netbond_footer">Experimental: shares connections between your networks with a VPN on your phone. Uses mobile data, and Wi\u2011Fi\u2011only downloads and backups may wait.</string>
+
+    <string-array name="netbond_mode_entries">
+        <item>@string/netbond_mode_turbo_name</item>
+        <item>@string/netbond_mode_adaptive_name</item>
+        <item>@string/netbond_mode_saver_name</item>
+        <item>@string/netbond_mode_split_name</item>
+    </string-array>
+    <string-array name="netbond_mode_values">
+        <item>0</item>
+        <item>1</item>
+        <item>2</item>
+        <item>3</item>
+    </string-array>
+</resources>
