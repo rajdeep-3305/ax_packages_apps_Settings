@@ -38,11 +38,14 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
+import org.netbond.client.NetBondClient
+import org.netbond.client.Phase
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class InternetPreferenceRepository(
@@ -54,6 +57,8 @@ class InternetPreferenceRepository(
     private val wifiRepository: WifiRepository = WifiRepository(context),
     private val airplaneModeOnFlow: Flow<Boolean> =
         context.settingsGlobalBooleanFlow(Settings.Global.AIRPLANE_MODE_ON),
+    private val bondingOnFlow: Flow<Boolean> =
+        NetBondClient(context).states().map { it.phase != Phase.OFF }.distinctUntilChanged(),
 ) {
 
     data class DisplayInfo(val summary: String, @DrawableRes val iconResId: Int)
@@ -76,12 +81,28 @@ class InternetPreferenceRepository(
                 Log.i(TAG, "Detect a merged carrier Wi-Fi connected.")
                 return cellularDisplayInfoFlow()
             }
-            for (transportType in transportTypes) {
-                when (transportType) {
-                    NetworkCapabilities.TRANSPORT_WIFI -> return wifiDisplayInfoFlow()
-                    NetworkCapabilities.TRANSPORT_CELLULAR -> return cellularDisplayInfoFlow()
-                    NetworkCapabilities.TRANSPORT_ETHERNET -> return ethernetDisplayInfoFlow()
+            // Network Bonding's VPN runs over Wi-Fi and mobile data at once. The phone is
+            // still connected to the Wi-Fi network, so name that rather than the carrier.
+            if (
+                hasTransport(NetworkCapabilities.TRANSPORT_VPN) &&
+                    hasTransport(NetworkCapabilities.TRANSPORT_WIFI) &&
+                    hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)
+            ) {
+                return bondingOnFlow.flatMapLatest { bonding ->
+                    if (bonding) wifiDisplayInfoFlow() else transportDisplayInfoFlow()
                 }
+            }
+            return transportDisplayInfoFlow()
+        }
+        return defaultDisplayInfoFlow()
+    }
+
+    private fun NetworkCapabilities.transportDisplayInfoFlow(): Flow<DisplayInfo> {
+        for (transportType in transportTypes) {
+            when (transportType) {
+                NetworkCapabilities.TRANSPORT_WIFI -> return wifiDisplayInfoFlow()
+                NetworkCapabilities.TRANSPORT_CELLULAR -> return cellularDisplayInfoFlow()
+                NetworkCapabilities.TRANSPORT_ETHERNET -> return ethernetDisplayInfoFlow()
             }
         }
         return defaultDisplayInfoFlow()

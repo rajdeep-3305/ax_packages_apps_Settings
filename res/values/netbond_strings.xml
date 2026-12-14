@@ -17,6 +17,7 @@
 -->
 <resources>
     <string name="net_bond_title">Network Bonding</string>
+    <string name="net_bond_summary">Combine Wi-Fi and mobile data</string>
     <string name="netbond_notif_waiting">Waiting for networks</string>
     <string name="keywords_net_bond">network bonding, network bond, netbond, multi-link, link aggregation, vpn, wi-fi, mobile data, cellular, speed, turbo boost</string>
     <!-- Main switch on the Network Bonding page. -->
