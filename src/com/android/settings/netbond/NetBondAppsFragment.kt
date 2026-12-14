@@ -24,6 +24,7 @@ import android.os.Bundle
 import android.os.UserManager
 import android.view.Menu
 import android.view.MenuInflater
+import android.view.MenuItem
 import android.view.View
 import android.widget.SearchView
 import androidx.lifecycle.lifecycleScope
@@ -49,6 +50,9 @@ class NetBondAppsFragment : SettingsPreferenceFragment(), SearchView.OnQueryText
     private var chosen: MutableSet<String>? = null
     private var restored: Set<String>? = null
     private var query = ""
+    private var searchExpanded = false
+    private var searchItem: MenuItem? = null
+    private var searchView: SearchView? = null
 
     override fun onAttach(context: Context) {
         client = NetBondClient(context)
@@ -58,6 +62,8 @@ class NetBondAppsFragment : SettingsPreferenceFragment(), SearchView.OnQueryText
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         restored = savedInstanceState?.getStringArray(STATE_CHOSEN)?.toSet()
+        query = savedInstanceState?.getString(STATE_QUERY).orEmpty()
+        searchExpanded = savedInstanceState?.getBoolean(STATE_SEARCH_EXPANDED) == true
         setHasOptionsMenu(true)
         if (!NetBondContract.isSupported(requireContext())) finish()
     }
@@ -82,6 +88,12 @@ class NetBondAppsFragment : SettingsPreferenceFragment(), SearchView.OnQueryText
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         chosen?.let { outState.putStringArray(STATE_CHOSEN, it.toTypedArray()) }
+        outState.putString(STATE_QUERY, query)
+        outState.putBoolean(
+            STATE_SEARCH_EXPANDED,
+            searchItem?.isActionViewExpanded == true ||
+                (searchView?.let { !it.isIconified } ?: searchExpanded),
+        )
     }
 
     override fun onStop() {
@@ -102,9 +114,18 @@ class NetBondAppsFragment : SettingsPreferenceFragment(), SearchView.OnQueryText
     override fun onCreateOptionsMenu(menu: Menu, inflater: MenuInflater) {
         super.onCreateOptionsMenu(menu, inflater)
         inflater.inflate(R.menu.netbond_apps_search, menu)
-        val search = menu.findItem(R.id.netbond_apps_search).actionView as SearchView
+        val item = menu.findItem(R.id.netbond_apps_search)
+        searchItem = item
+        val search = item.actionView as SearchView
+        searchView = search
         search.queryHint = getText(R.string.search_settings)
         search.maxWidth = Int.MAX_VALUE
+        val savedQuery = query
+        if (searchExpanded || savedQuery.isNotEmpty()) {
+            item.expandActionView()
+            search.isIconified = false
+            search.setQuery(savedQuery, false)
+        }
         search.setOnQueryTextListener(this)
     }
 
@@ -164,5 +185,7 @@ class NetBondAppsFragment : SettingsPreferenceFragment(), SearchView.OnQueryText
     private companion object {
         const val KEY_LIST = "netbond_apps_list"
         const val STATE_CHOSEN = "netbond_apps_chosen"
+        const val STATE_QUERY = "netbond_apps_query"
+        const val STATE_SEARCH_EXPANDED = "netbond_apps_search_expanded"
     }
 }
