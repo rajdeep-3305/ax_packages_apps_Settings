@@ -40,15 +40,6 @@
     </com.android.settingslib.widget.UntitledPreferenceCategory>
 
     <PreferenceCategory
-        android:key="netbond_statistics"
-        android:title="@string/netbond_live_statistics">
-
-        <com.android.settings.netbond.NetBondStatsPreference
-            android:key="netbond_stats_grid"
-            android:selectable="false" />
-    </PreferenceCategory>
-
-    <PreferenceCategory
         android:key="netbond_networks"
         android:title="@string/netbond_networks" />
 
@@ -71,6 +62,15 @@
             android:summary="@string/netbond_excluded_apps_summary"
             android:icon="@drawable/ic_apps"
             android:persistent="false" />
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        android:key="netbond_statistics"
+        android:title="@string/netbond_live_statistics">
+
+        <com.android.settings.netbond.NetBondStatsPreference
+            android:key="netbond_stats_grid"
+            android:selectable="false" />
     </PreferenceCategory>
 
     <PreferenceCategory

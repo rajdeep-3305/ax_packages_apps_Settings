@@ -367,6 +367,13 @@ class NetBondFragment : DashboardFragment() {
         }
     }
 
+    private fun linkOrder(type: String): Int = when (type) {
+        Stats.TYPE_WIFI -> 0
+        Stats.TYPE_CELLULAR -> 1
+        Stats.TYPE_ETHERNET -> 2
+        else -> 3
+    }
+
     private fun linkIcon(type: String): Int = when (type) {
         Stats.TYPE_WIFI -> R.drawable.ic_wifi_signal_4
         Stats.TYPE_CELLULAR -> R.drawable.ic_settings_cellular
@@ -709,6 +716,7 @@ class NetBondFragment : DashboardFragment() {
         if (!::mainSwitch.isInitialized) return
         val phase = state.phase
         val stats = state.stats
+        val orderedStats = stats.sortedWith(compareBy({ linkOrder(it.type) }, { it.name }))
         val running = phase == Phase.ON
         mainSwitch.setCheckedInternal(phase != Phase.OFF)
         mainSwitch.isEnabled = !consentPending && !isRestricted()
@@ -720,9 +728,6 @@ class NetBondFragment : DashboardFragment() {
 
         val down = stats.sumOf { it.rateIn }
         val up = stats.sumOf { it.rateOut }
-
-        findPreference<PreferenceCategory>("netbond_status_category")?.isVisible =
-            consentPending || (phase != Phase.OFF && !(running && stats.size >= 2))
 
         val statusIconRes =
             if (stats.size == 1) linkIcon(stats[0].type) else R.drawable.ic_settings_netbond
@@ -759,6 +764,12 @@ class NetBondFragment : DashboardFragment() {
                 )
                 statusPreference.summary = "${s.name} · $hint"
             }
+            else -> {
+                statusPreference.title = resources.getQuantityString(
+                    R.plurals.netbond_status_networks, stats.size, stats.size,
+                )
+                statusPreference.summary = orderedStats.joinToString(" · ") { it.name }
+            }
         }
 
         val live = running && stats.isNotEmpty()
@@ -772,12 +783,12 @@ class NetBondFragment : DashboardFragment() {
             transferred = Stats.size(state.sessionBytes.toDouble()),
         )
 
-        val names = stats.map { it.name }.toSet()
+        val names = orderedStats.map { it.name }.toSet()
         networkRows.keys.filter { it !in names }.forEach { name ->
             networks.removePreference(networkRows.remove(name)!!)
         }
-        val linkTotal = stats.sumOf { it.bytesIn + it.bytesOut }
-        stats.forEachIndexed { index, stat ->
+        val linkTotal = orderedStats.sumOf { it.bytesIn + it.bytesOut }
+        orderedStats.forEachIndexed { index, stat ->
             val row = networkRows.getOrPut(stat.name) {
                 Preference(preferenceScreen.context).apply {
                     key = "netbond_network_${stat.name}"
