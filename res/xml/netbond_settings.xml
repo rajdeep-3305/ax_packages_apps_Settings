@@ -40,6 +40,9 @@
     </com.android.settingslib.widget.UntitledPreferenceCategory>
 
 
+    <PreferenceCategory
+        android:key="netbond_networks"
+        android:title="@string/netbond_networks" />
 
     <PreferenceCategory
         android:key="netbond_mode_category"

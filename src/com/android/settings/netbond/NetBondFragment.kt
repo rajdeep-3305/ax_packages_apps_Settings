@@ -39,6 +39,7 @@ import com.android.settings.dashboard.DashboardFragment
 import com.android.settings.search.BaseSearchIndexProvider
 import com.android.settings.widget.SettingsMainSwitchPreference
 import com.android.settingslib.search.SearchIndexable
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -55,6 +56,8 @@ class NetBondFragment : DashboardFragment() {
     private lateinit var mainSwitch: SettingsMainSwitchPreference
     private lateinit var statusPreference: Preference
     private lateinit var modePreference: ListPreference
+    private lateinit var networks: PreferenceCategory
+    private val networkRows = linkedMapOf<String, Preference>()
     private var lastModeIconRes = 0
     private var lastStatusIconRes = 0
     private var consentPending = false
@@ -94,6 +97,8 @@ class NetBondFragment : DashboardFragment() {
         mainSwitch = findPreference<SettingsMainSwitchPreference>("netbond_enabled")!!
         statusPreference = findPreference<Preference>("netbond_status")!!
         modePreference = findPreference<ListPreference>("netbond_mode")!!
+        networks = findPreference<PreferenceCategory>("netbond_networks")!!
+        networkRows.clear()
         lastModeIconRes = 0
         lastStatusIconRes = 0
         mainSwitch.setOnBeforeCheckedChangeListener { enabled ->
@@ -367,6 +372,41 @@ class NetBondFragment : DashboardFragment() {
             }
         }
 
+        val live = running && stats.isNotEmpty()
+        findPreference<PreferenceCategory>("netbond_statistics")!!.isVisible = live
+        chart.isVisible = live
+        val names = stats.map { it.name }.toSet()
+        networkRows.keys.filter { it !in names }.forEach { name ->
+            networks.removePreference(networkRows.remove(name)!!)
+        }
+        val linkTotal = stats.sumOf { it.bytesIn + it.bytesOut }
+        stats.forEachIndexed { index, stat ->
+            val row = networkRows.getOrPut(stat.name) {
+                Preference(preferenceScreen.context).apply {
+                    key = "netbond_network_${stat.name}"
+                    isSelectable = false
+                    isPersistent = false
+                    isIconSpaceReserved = true
+                    networks.addPreference(this)
+                }
+            }
+            row.order = index
+            row.setIcon(linkIcon(stat.type))
+            row.title = stat.name
+            val rates = getString(
+                R.string.netbond_network_rates,
+                Stats.rate(stat.rateIn), Stats.rate(stat.rateOut),
+            )
+            row.summary = when {
+                stat.status == "checking" -> getString(R.string.netbond_network_checking)
+                stat.status != "up" -> getString(R.string.netbond_network_no_internet)
+                stats.size > 1 && linkTotal > 0 -> getString(
+                    R.string.netbond_network_share,
+                    ((stat.bytesIn + stat.bytesOut) * 100.0 / linkTotal).roundToInt(), rates,
+                )
+                else -> rates
+            }
+        }
     }
 
     companion object {

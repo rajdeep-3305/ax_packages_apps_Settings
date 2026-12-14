@@ -53,8 +53,13 @@
     <string name="netbond_mode_saver_desc">Uses mobile data only when Wi\u2011Fi isn\u2019t working.</string>
     <string name="netbond_mode_split_desc">New connections take turns between your networks.</string>
 
+    <string name="netbond_networks">Networks</string>
+    <string name="netbond_network_checking">Checking internet access</string>
+    <string name="netbond_network_no_internet">No internet access</string>
     <!-- Download and upload rate of one network. -->
+    <string name="netbond_network_rates">↓ %1$s  ↑ %2$s</string>
     <!-- Share of this session's traffic carried by one network, then its rates. -->
+    <string name="netbond_network_share">%1$d%% of traffic · %2$s</string>
     <!-- Network name and its current combined upload/download rate. -->
     <!-- Accessibility summary: chart time range and series with current rates. -->
     <string name="netbond_footer">Experimental: shares connections between your networks with a VPN on your phone. Uses mobile data, and Wi\u2011Fi\u2011only downloads and backups may wait. Mobile data used through bonding is counted under Network Bonding, so per\u2011app data limits don\u2019t see it, and ping doesn\u2019t work while bonding is on.</string>
