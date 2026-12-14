@@ -37,7 +37,9 @@ class NetBondChartView @JvmOverloads constructor(
 ) : View(context, attrs) {
 
     private val density = resources.displayMetrics.density
-    private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        fontFeatureSettings = "tnum"
+    }
     private val path = Path()
     private val secondaryColor: Int
 
@@ -68,7 +70,7 @@ class NetBondChartView @JvmOverloads constructor(
         shift = 0f
         if (isAttachedToWindow && ValueAnimator.areAnimatorsEnabled()) {
             animator = ValueAnimator.ofFloat(1f, 0f).apply {
-                duration = 1000
+                duration = 900
                 interpolator = LinearInterpolator()
                 addUpdateListener {
                     shift = it.animatedValue as Float

@@ -455,6 +455,7 @@ class NetBondFragment : DashboardFragment() {
             setTextColor(secondaryColor)
             setLineSpacing(2f * density, 1f)
             setPadding(0, (2 * density).toInt(), 0, 0)
+            fontFeatureSettings = "tnum"
         }
         val summaryCol = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
@@ -614,12 +615,14 @@ class NetBondFragment : DashboardFragment() {
                                 }
                                 setTextColor(secondaryColor)
                                 setPadding(0, (2 * density).toInt(), 0, 0)
+                                fontFeatureSettings = "tnum"
                             }
                             val trafficView = TextView(ctx).apply {
                                 if (secondaryAppearance != 0) {
                                     setTextAppearance(secondaryAppearance)
                                 }
                                 setPadding(0, (2 * density).toInt(), 0, 0)
+                                fontFeatureSettings = "tnum"
                             }
                             val col = LinearLayout(ctx).apply {
                                 orientation = LinearLayout.VERTICAL
