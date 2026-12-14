@@ -79,15 +79,19 @@ class NetBondPreferenceController(context: Context, key: String) :
         Phase.STARTING -> mContext.getString(R.string.netbond_status_starting)
         Phase.ON -> {
             val count = state.stats.size
-            val modeTitle = mContext.getString(NetBondFragment.modeName(state.effectiveMode))
-            val status = if (count >= 2) {
-                mContext.resources.getQuantityString(
-                    R.plurals.netbond_status_networks, count, count,
-                )
+            if (count == 0) {
+                mContext.getString(R.string.netbond_notif_waiting)
             } else {
-                mContext.getString(R.string.netbond_status_on)
+                val modeTitle = mContext.getString(NetBondFragment.modeName(state.effectiveMode))
+                val status = if (count >= 2) {
+                    mContext.resources.getQuantityString(
+                        R.plurals.netbond_status_networks, count, count,
+                    )
+                } else {
+                    mContext.getString(R.string.netbond_status_on)
+                }
+                "$status · $modeTitle"
             }
-            "$status · $modeTitle"
         }
     }
 }
