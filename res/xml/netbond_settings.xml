@@ -41,6 +41,19 @@
 
 
 
+    <PreferenceCategory
+        android:key="netbond_mode_category"
+        android:title="@string/netbond_mode_category_title">
+
+        <ListPreference
+            android:key="netbond_mode"
+            android:title="@string/netbond_mode_title"
+            android:entries="@array/netbond_mode_entries"
+            android:entryValues="@array/netbond_mode_values"
+            android:icon="@drawable/ic_netbond_mode_turbo"
+            android:persistent="false" />
+
+    </PreferenceCategory>
 
 
     <com.android.settingslib.widget.FooterPreference

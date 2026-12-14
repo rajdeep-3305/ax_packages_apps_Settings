@@ -22,10 +22,16 @@ import android.content.Intent
 import android.os.Bundle
 import android.os.UserManager
 import android.view.View
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.RadioButton
+import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.preference.ListPreference
 import androidx.preference.Preference
 import androidx.preference.PreferenceCategory
 import com.android.settings.R
@@ -48,8 +54,11 @@ class NetBondFragment : DashboardFragment() {
 
     private lateinit var mainSwitch: SettingsMainSwitchPreference
     private lateinit var statusPreference: Preference
+    private lateinit var modePreference: ListPreference
+    private var lastModeIconRes = 0
     private var lastStatusIconRes = 0
     private var consentPending = false
+    private var modeDialog: AlertDialog? = null
 
     private lateinit var client: NetBondClient
     private var state = NetBondState()
@@ -84,6 +93,8 @@ class NetBondFragment : DashboardFragment() {
         super.onCreatePreferences(savedInstanceState, rootKey)
         mainSwitch = findPreference<SettingsMainSwitchPreference>("netbond_enabled")!!
         statusPreference = findPreference<Preference>("netbond_status")!!
+        modePreference = findPreference<ListPreference>("netbond_mode")!!
+        lastModeIconRes = 0
         lastStatusIconRes = 0
         mainSwitch.setOnBeforeCheckedChangeListener { enabled ->
             // The widget also calls this when a redraw syncs a stale view to the current
@@ -92,6 +103,18 @@ class NetBondFragment : DashboardFragment() {
                 false
             } else {
                 setBondingEnabled(enabled)
+                true
+            }
+        }
+
+        modePreference.setOnPreferenceChangeListener { _, value ->
+            if (isRestricted()) {
+                false
+            } else {
+                val mode = Mode.fromId((value as String).toIntOrNull() ?: 0)
+                state = state.copy(mode = mode)
+                send { it.setMode(mode) }
+                updateModeSummary(mode)
                 true
             }
         }
@@ -123,6 +146,8 @@ class NetBondFragment : DashboardFragment() {
     }
 
     override fun onDestroyView() {
+        modeDialog?.dismiss()
+        modeDialog = null
         super.onDestroyView()
     }
 
@@ -151,6 +176,138 @@ class NetBondFragment : DashboardFragment() {
     private fun isRestricted() = requireContext().getSystemService(UserManager::class.java)
         ?.hasUserRestriction(UserManager.DISALLOW_CONFIG_VPN) == true
 
+    private fun modeIconRes(mode: Mode): Int = when (mode) {
+        Mode.TURBO_BOOST -> R.drawable.ic_netbond_mode_turbo
+        Mode.SMART_ADAPTIVE -> R.drawable.ic_netbond_mode_adaptive
+        Mode.DATA_SAVER -> R.drawable.ic_netbond_mode_saver
+        Mode.SPLIT_EVENLY -> R.drawable.ic_netbond_mode_split
+    }
+
+    private fun updateModeSummary(mode: Mode) {
+        val inUse = if (state.batterySaver) Mode.DATA_SAVER else mode
+        val iconRes = modeIconRes(inUse)
+        if (iconRes != lastModeIconRes) {
+            modePreference.setIcon(iconRes)
+            lastModeIconRes = iconRes
+        }
+        val name = getString(modeName(inUse))
+        modePreference.summary = if (state.batterySaver) {
+            getString(R.string.netbond_mode_battery_saver, name)
+        } else {
+            name
+        }
+    }
+
+    override fun onDisplayPreferenceDialog(preference: Preference) {
+        if (preference === modePreference) {
+            showModePicker()
+        } else {
+            super.onDisplayPreferenceDialog(preference)
+        }
+    }
+
+    private fun showModePicker() {
+        if (isRestricted()) return
+        val ctx = requireContext()
+        val density = resources.displayMetrics.density
+        fun dp(value: Int) = (value * density).toInt()
+        val attrs = ctx.obtainStyledAttributes(
+            intArrayOf(
+                android.R.attr.textColorPrimary,
+                android.R.attr.textColorSecondary,
+                android.R.attr.selectableItemBackground,
+                android.R.attr.textAppearanceListItem,
+                android.R.attr.textAppearanceListItemSecondary,
+            ),
+        )
+        val primaryColor = attrs.getColor(0, 0)
+        val secondaryColor = attrs.getColor(1, 0)
+        val rowBackground = attrs.getResourceId(2, 0)
+        val titleAppearance = attrs.getResourceId(3, 0)
+        val summaryAppearance = attrs.getResourceId(4, 0)
+        attrs.recycle()
+
+        val container = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, dp(8), 0, 0)
+        }
+        val dialog = AlertDialog.Builder(ctx)
+            .setTitle(R.string.netbond_mode_title)
+            .setView(ScrollView(ctx).apply { addView(container) })
+            .setNegativeButton(android.R.string.cancel, null)
+            .create()
+
+        Mode.values().sortedBy { it.id }.forEach { mode ->
+            val radio = RadioButton(ctx).apply {
+                isChecked = mode == state.mode
+                isClickable = false
+                isFocusable = false
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            }
+            val icon = ImageView(ctx).apply {
+                setImageResource(modeIconRes(mode))
+                imageTintList = ColorStateList.valueOf(primaryColor)
+                layoutParams = LinearLayout.LayoutParams(dp(24), dp(24)).apply {
+                    marginEnd = dp(16)
+                    topMargin = dp(2)
+                }
+            }
+            val text = LinearLayout(ctx).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+                addView(TextView(ctx).apply {
+                    setText(modeName(mode))
+                    if (titleAppearance != 0) setTextAppearance(titleAppearance)
+                    typeface = Typeface.DEFAULT_BOLD
+                    setTextColor(primaryColor)
+                })
+                addView(TextView(ctx).apply {
+                    setText(modeDescription(mode))
+                    if (summaryAppearance != 0) setTextAppearance(summaryAppearance)
+                    setTextColor(secondaryColor)
+                    setLineSpacing(2f * density, 1f)
+                    setPadding(0, dp(2), 0, 0)
+                })
+            }
+            container.addView(LinearLayout(ctx).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.TOP
+                setPadding(dp(24), dp(12), dp(16), dp(12))
+                setBackgroundResource(rowBackground)
+                isSelected = radio.isChecked
+                stateDescription = if (radio.isChecked) {
+                    getString(R.string.netbond_mode_selected)
+                } else {
+                    null
+                }
+                addView(icon)
+                addView(text)
+                addView(radio, LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                ).apply { marginStart = dp(8) })
+                setOnClickListener {
+                    val value = mode.id.toString()
+                    if (modePreference.callChangeListener(value)) modePreference.value = value
+                    dialog.dismiss()
+                }
+            })
+        }
+
+        modeDialog?.dismiss()
+        modeDialog = dialog
+        dialog.setOnDismissListener {
+            if (modeDialog === dialog) modeDialog = null
+        }
+        dialog.show()
+    }
+
+    private fun modeDescription(mode: Mode): Int = when (mode) {
+        Mode.TURBO_BOOST -> R.string.netbond_mode_turbo_desc
+        Mode.SMART_ADAPTIVE -> R.string.netbond_mode_adaptive_desc
+        Mode.DATA_SAVER -> R.string.netbond_mode_saver_desc
+        Mode.SPLIT_EVENLY -> R.string.netbond_mode_split_desc
+    }
+
     private fun linkIcon(type: String): Int = when (type) {
         Stats.TYPE_WIFI -> R.drawable.ic_wifi_signal_4
         Stats.TYPE_CELLULAR -> R.drawable.ic_settings_cellular
@@ -166,6 +323,9 @@ class NetBondFragment : DashboardFragment() {
         mainSwitch.setCheckedInternal(phase != Phase.OFF)
         mainSwitch.isEnabled = !consentPending && !isRestricted()
 
+        modePreference.value = state.mode.id.toString()
+        updateModeSummary(state.mode)
+        modePreference.isEnabled = !isRestricted()
 
         findPreference<PreferenceCategory>("netbond_status_category")?.isVisible =
             consentPending || (phase != Phase.OFF && !(running && stats.size >= 2))
