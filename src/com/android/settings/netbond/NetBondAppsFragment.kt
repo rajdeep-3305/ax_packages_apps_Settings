@@ -85,13 +85,15 @@ class NetBondAppsFragment : SettingsPreferenceFragment(), SearchView.OnQueryText
     }
 
     override fun onStop() {
-        chosen?.let { checked ->
-            val updated = NetBondFragment.mergeExcludedApps(excluded, listed, checked)
-            if (updated != excluded) {
-                excluded = updated
-                val app = client
-                // Not the fragment's scope: that is cancelled while the page closes.
-                CoroutineScope(Dispatchers.IO).launch { app.setExcludedApps(updated) }
+        if (activity?.isChangingConfigurations != true) {
+            chosen?.let { checked ->
+                val updated = NetBondFragment.mergeExcludedApps(excluded, listed, checked)
+                if (updated != excluded) {
+                    excluded = updated
+                    val app = client
+                    // Not the fragment's scope: that is cancelled while the page closes.
+                    CoroutineScope(Dispatchers.IO).launch { app.setExcludedApps(updated) }
+                }
             }
         }
         super.onStop()
