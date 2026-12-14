@@ -96,7 +96,7 @@
     <string name="netbond_chart_series">%1$s: %2$s</string>
     <!-- Accessibility summary: chart time range and series with current rates. -->
     <string name="netbond_chart_description">Combined traffic over the last 60 seconds. %1$s</string>
-    <string name="netbond_footer">Experimental: shares connections between your networks with a VPN on your phone. Uses mobile data, and Wi\u2011Fi\u2011only downloads and backups may wait. Mobile data used through bonding is counted under Network Bonding, so per\u2011app data limits don\u2019t see it, and ping doesn\u2019t work while bonding is on.</string>
+    <string name="netbond_footer">Shares connections over a local VPN using Wi\u2011Fi and mobile data. Traffic is counted under Network Bonding, and ping won\u2019t work while it\u2019s on.</string>
 
     <string-array name="netbond_mode_entries">
         <item>@string/netbond_mode_turbo_name</item>
