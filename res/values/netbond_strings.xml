@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     Copyright (C) 2026 AxionOS
+     Copyright (C) 2026 Casanova.
+
+     Licensed under the Apache License, Version 2.0 (the "License");
+     you may not use this file except in compliance with the License.
+     You may obtain a copy of the License at
+
+          http://www.apache.org/licenses/LICENSE-2.0
+
+     Unless required by applicable law or agreed to in writing, software
+     distributed under the License is distributed on an "AS IS" BASIS,
+     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+     See the License for the specific language governing permissions and
+     limitations under the License.
+-->
+<resources>
+    <string name="net_bond_title">Network Bonding</string>
+    <string name="netbond_notif_waiting">Waiting for networks</string>
+    <string name="keywords_net_bond">network bonding, network bond, netbond, multi-link, link aggregation, vpn, wi-fi, mobile data, cellular, speed, turbo boost</string>
+    <!-- Main switch on the Network Bonding page. -->
+    <string name="netbond_use">Use Network Bonding</string>
+    <string name="netbond_connection_status">Connection status</string>
+    <string name="netbond_status_off">Off</string>
+    <string name="netbond_status_on">On</string>
+    <string name="netbond_status_starting">Connecting…</string>
+    <string name="netbond_status_permission">Waiting for VPN permission</string>
+    <string name="netbond_waiting_summary">Waiting for Wi-Fi or mobile data. Make sure both are switched on.</string>
+    <plurals name="netbond_status_networks">
+        <item quantity="one">Using %d network</item>
+        <item quantity="other">Bonding %d networks</item>
+    </plurals>
+    <string name="netbond_status_hint_wifi">Turn on Wi-Fi to bond</string>
+    <string name="netbond_status_hint_mobile">Turn on mobile data to bond</string>
+
+    <!-- Spoken for the chosen row of the mode picker. -->
+    <string name="netbond_mode_turbo_name">Turbo Boost</string>
+    <string name="netbond_mode_adaptive_name">Smart Adaptive</string>
+    <string name="netbond_mode_saver_name">Wi\u2011Fi first</string>
+    <string name="netbond_mode_split_name">Split Evenly</string>
+
+    <!-- Mode row while Battery Saver overrides the chosen mode. %1$s is the mode in use. -->
+
+    <!-- Explanations shown under each choice in the mode picker -->
+
+    <!-- Download and upload rate of one network. -->
+    <!-- Share of this session's traffic carried by one network, then its rates. -->
+    <!-- Network name and its current combined upload/download rate. -->
+    <!-- Accessibility summary: chart time range and series with current rates. -->
+    <string name="netbond_footer">Experimental: shares connections between your networks with a VPN on your phone. Uses mobile data, and Wi\u2011Fi\u2011only downloads and backups may wait. Mobile data used through bonding is counted under Network Bonding, so per\u2011app data limits don\u2019t see it, and ping doesn\u2019t work while bonding is on.</string>
+
+</resources>
