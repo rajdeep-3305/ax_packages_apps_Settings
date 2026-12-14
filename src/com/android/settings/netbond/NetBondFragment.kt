@@ -66,6 +66,7 @@ class NetBondFragment : DashboardFragment() {
     private lateinit var mainSwitch: SettingsMainSwitchPreference
     private lateinit var statusPreference: Preference
     private lateinit var modePreference: ListPreference
+    private lateinit var excludedAppsPreference: Preference
     private lateinit var statsGrid: NetBondStatsPreference
     private lateinit var networks: PreferenceCategory
     private lateinit var chart: NetBondChartPreference
@@ -111,6 +112,7 @@ class NetBondFragment : DashboardFragment() {
         mainSwitch = findPreference<SettingsMainSwitchPreference>("netbond_enabled")!!
         statusPreference = findPreference<Preference>("netbond_status")!!
         modePreference = findPreference<ListPreference>("netbond_mode")!!
+        excludedAppsPreference = findPreference<Preference>("netbond_excluded_apps")!!
         statsGrid = findPreference<NetBondStatsPreference>("netbond_stats_grid")!!
         networks = findPreference<PreferenceCategory>("netbond_networks")!!
         chart = findPreference<NetBondChartPreference>("netbond_chart")!!
@@ -146,12 +148,15 @@ class NetBondFragment : DashboardFragment() {
             }
         }
 
+        updateExcludedAppsSummary()
+
         render()
     }
 
     override fun onResume() {
         super.onResume()
         requireActivity().setTitle(R.string.net_bond_title)
+        updateExcludedAppsSummary()
         render()
     }
 
@@ -161,6 +166,7 @@ class NetBondFragment : DashboardFragment() {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 client.states().collect {
                     state = it
+                    updateExcludedAppsSummary()
                     render()
                 }
             }
@@ -336,6 +342,15 @@ class NetBondFragment : DashboardFragment() {
         Mode.SMART_ADAPTIVE -> R.string.netbond_mode_adaptive_desc
         Mode.DATA_SAVER -> R.string.netbond_mode_saver_desc
         Mode.SPLIT_EVENLY -> R.string.netbond_mode_split_desc
+    }
+
+    private fun updateExcludedAppsSummary() {
+        val count = state.excludedApps.size
+        excludedAppsPreference.summary = if (count == 0) {
+            getString(R.string.netbond_excluded_apps_none)
+        } else {
+            resources.getQuantityString(R.plurals.netbond_excluded_apps_count, count, count)
+        }
     }
 
     private fun linkIcon(type: String): Int = when (type) {
@@ -687,6 +702,7 @@ class NetBondFragment : DashboardFragment() {
         modePreference.value = state.mode.id.toString()
         updateModeSummary(state.mode)
         modePreference.isEnabled = !isRestricted()
+        excludedAppsPreference.isEnabled = !isRestricted()
 
         val down = stats.sumOf { it.rateIn }
         val up = stats.sumOf { it.rateOut }
@@ -734,12 +750,14 @@ class NetBondFragment : DashboardFragment() {
         val live = running && stats.isNotEmpty()
         findPreference<PreferenceCategory>("netbond_statistics")!!.isVisible = live
         networks.isVisible = live
+        chart.isVisible = live
+        findPreference<PreferenceCategory>("netbond_chart_category")?.isVisible = live
         statsGrid.update(
             download = Stats.rate(down),
             upload = Stats.rate(up),
             transferred = Stats.size(state.sessionBytes.toDouble()),
         )
-        chart.isVisible = live
+
         val names = stats.map { it.name }.toSet()
         networkRows.keys.filter { it !in names }.forEach { name ->
             networks.removePreference(networkRows.remove(name)!!)
@@ -776,9 +794,7 @@ class NetBondFragment : DashboardFragment() {
                 else -> rates
             }
         }
-        findPreference<PreferenceCategory>("netbond_chart_category")?.isVisible = live
-        statsGrid.update(
-        if (detailsDialog?.isShowing == true) {
+        chart.update(stats, state.history)
         if (detailsDialog?.isShowing == true) {
             detailsUpdater?.invoke()
         }
@@ -791,6 +807,12 @@ class NetBondFragment : DashboardFragment() {
             Mode.DATA_SAVER -> R.string.netbond_mode_saver_name
             Mode.SPLIT_EVENLY -> R.string.netbond_mode_split_name
         }
+
+        internal fun mergeExcludedApps(
+            existing: Set<String>,
+            visiblePackages: Set<String>,
+            checkedVisible: Set<String>,
+        ): Set<String> = (existing - visiblePackages) + checkedVisible
 
         private const val TAG = "NetBondFragment"
         private const val STATE_CONSENT_PENDING = "netbond_consent_pending"

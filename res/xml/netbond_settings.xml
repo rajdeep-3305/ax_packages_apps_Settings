@@ -64,6 +64,13 @@
             android:icon="@drawable/ic_netbond_mode_turbo"
             android:persistent="false" />
 
+        <Preference
+            android:key="netbond_excluded_apps"
+            android:fragment="com.android.settings.netbond.NetBondAppsFragment"
+            android:title="@string/netbond_excluded_apps_title"
+            android:summary="@string/netbond_excluded_apps_summary"
+            android:icon="@drawable/ic_apps"
+            android:persistent="false" />
     </PreferenceCategory>
 
     <PreferenceCategory

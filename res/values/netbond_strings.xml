@@ -61,6 +61,15 @@
     <string name="netbond_mode_saver_desc">Uses mobile data only when Wi\u2011Fi isn\u2019t working.</string>
     <string name="netbond_mode_split_desc">New connections take turns between your networks.</string>
 
+    <string name="netbond_excluded_apps_title">App bypass</string>
+    <string name="netbond_excluded_apps_summary">Bypass the bonded tunnel for banking, streaming, and local network apps</string>
+    <string name="netbond_excluded_apps_dialog_desc">Apps switched on here use your phone\u2019s normal connection instead of bonding. Useful for banking, streaming and local network apps. Changes apply when you leave this page.</string>
+    <string name="netbond_excluded_apps_none">None</string>
+    <plurals name="netbond_excluded_apps_count">
+        <item quantity="one">%d app bypassed</item>
+        <item quantity="other">%d apps bypassed</item>
+    </plurals>
+
     <string name="netbond_live_statistics">Live statistics</string>
     <string name="netbond_download_label">↓ Download</string>
     <string name="netbond_upload_label">↑ Upload</string>
