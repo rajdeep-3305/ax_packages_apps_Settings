@@ -74,6 +74,7 @@ class NetBondFragment : DashboardFragment() {
     private var lastModeIconRes = 0
     private var lastStatusIconRes = 0
     private var consentPending = false
+    private var pendingDialog = DIALOG_NONE
     private var modeDialog: AlertDialog? = null
     private var detailsDialog: AlertDialog? = null
     private var detailsUpdater: (() -> Unit)? = null
@@ -97,6 +98,7 @@ class NetBondFragment : DashboardFragment() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         consentPending = savedInstanceState?.getBoolean(STATE_CONSENT_PENDING) ?: false
+        pendingDialog = savedInstanceState?.getInt(STATE_DIALOG, DIALOG_NONE) ?: DIALOG_NONE
         if (!NetBondContract.isSupported(requireContext())) finish()
     }
 
@@ -162,6 +164,12 @@ class NetBondFragment : DashboardFragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        val restoreDialog = pendingDialog
+        pendingDialog = DIALOG_NONE
+        when (restoreDialog) {
+            DIALOG_MODE -> showModePicker()
+            DIALOG_DETAILS -> showConnectionDetailsDialog()
+        }
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 client.states().collect {
@@ -176,6 +184,12 @@ class NetBondFragment : DashboardFragment() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putBoolean(STATE_CONSENT_PENDING, consentPending)
+        val openDialog = when {
+            modeDialog?.isShowing == true -> DIALOG_MODE
+            detailsDialog?.isShowing == true -> DIALOG_DETAILS
+            else -> pendingDialog
+        }
+        outState.putInt(STATE_DIALOG, openDialog)
     }
 
     override fun onDestroyView() {
@@ -816,6 +830,10 @@ class NetBondFragment : DashboardFragment() {
 
         private const val TAG = "NetBondFragment"
         private const val STATE_CONSENT_PENDING = "netbond_consent_pending"
+        private const val STATE_DIALOG = "netbond_dialog"
+        private const val DIALOG_NONE = 0
+        private const val DIALOG_MODE = 1
+        private const val DIALOG_DETAILS = 2
 
         @JvmField
         val SEARCH_INDEX_DATA_PROVIDER: BaseSearchIndexProvider =
