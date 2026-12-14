@@ -34,6 +34,14 @@
     </plurals>
     <string name="netbond_status_hint_wifi">Turn on Wi-Fi to bond</string>
     <string name="netbond_status_hint_mobile">Turn on mobile data to bond</string>
+    <string name="netbond_status_dialog_title">Connection details</string>
+    <string name="netbond_status_internet_settings">Internet settings</string>
+    <string name="netbond_status_close">Close</string>
+    <string name="netbond_status_battery_saver">Battery Saver on (Wi\u2011Fi first)</string>
+    <string name="netbond_battery_saver_short">Battery Saver</string>
+    <string name="netbond_status_ipv4_ipv6">IPv4 + IPv6</string>
+    <string name="netbond_status_ipv4_only">IPv4</string>
+    <string name="netbond_status_ipv6_only">IPv6</string>
 
     <string name="netbond_mode_category_title">Options</string>
     <string name="netbond_mode_title">Mode</string>
@@ -58,8 +66,16 @@
     <string name="netbond_upload_label">↑ Upload</string>
     <string name="netbond_transferred">Transferred this session</string>
     <string name="netbond_networks">Networks</string>
+    <string name="netbond_network_up">Connected</string>
     <string name="netbond_network_checking">Checking internet access</string>
     <string name="netbond_network_no_internet">No internet access</string>
+    <plurals name="netbond_open_connections">
+        <item quantity="one">%d open connection</item>
+        <item quantity="other">%d open connections</item>
+    </plurals>
+    <string name="netbond_details_transferred">%1$s transferred</string>
+    <string name="netbond_details_meta">%1$s · %2$d%% share · %3$d active</string>
+    <string name="netbond_details_meta_idle">%1$s · %2$d active</string>
     <!-- Download and upload rate of one network. -->
     <string name="netbond_network_rates">↓ %1$s  ↑ %2$s</string>
     <!-- Share of this session's traffic carried by one network, then its rates. -->

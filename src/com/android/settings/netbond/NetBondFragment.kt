@@ -18,13 +18,23 @@
 package com.android.settings.netbond
 
 import android.content.Context
+import android.content.DialogInterface
 import android.content.Intent
+import android.content.res.ColorStateList
+import android.graphics.Typeface
 import android.os.Bundle
 import android.os.UserManager
+import android.text.Spannable
+import android.text.SpannableStringBuilder
+import android.text.style.ForegroundColorSpan
+import android.text.style.StyleSpan
+import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.RadioButton
+import android.widget.ScrollView
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
@@ -64,6 +74,8 @@ class NetBondFragment : DashboardFragment() {
     private var lastStatusIconRes = 0
     private var consentPending = false
     private var modeDialog: AlertDialog? = null
+    private var detailsDialog: AlertDialog? = null
+    private var detailsUpdater: (() -> Unit)? = null
 
     private lateinit var client: NetBondClient
     private var state = NetBondState()
@@ -105,6 +117,12 @@ class NetBondFragment : DashboardFragment() {
         networkRows.clear()
         lastModeIconRes = 0
         lastStatusIconRes = 0
+
+        statusPreference.setOnPreferenceClickListener {
+            showConnectionDetailsDialog()
+            true
+        }
+
         mainSwitch.setOnBeforeCheckedChangeListener { enabled ->
             // The widget also calls this when a redraw syncs a stale view to the current
             // state; only a value that differs from that state is a request from the user.
@@ -157,6 +175,9 @@ class NetBondFragment : DashboardFragment() {
     override fun onDestroyView() {
         modeDialog?.dismiss()
         modeDialog = null
+        detailsDialog?.dismiss()
+        detailsDialog = null
+        detailsUpdater = null
         super.onDestroyView()
     }
 
@@ -324,6 +345,337 @@ class NetBondFragment : DashboardFragment() {
         else -> R.drawable.ic_settings_netbond
     }
 
+    private fun showConnectionDetailsDialog() {
+        detailsDialog?.dismiss()
+
+        val ctx = requireContext()
+        val density = resources.displayMetrics.density
+        val ta = ctx.obtainStyledAttributes(
+            intArrayOf(
+                android.R.attr.textColorPrimary,
+                android.R.attr.textColorSecondary,
+                android.R.attr.colorControlNormal,
+                android.R.attr.textAppearanceListItem,
+                android.R.attr.textAppearanceListItemSecondary,
+            ),
+        )
+        val primaryColor: Int
+        val secondaryColor: Int
+        val iconColor: Int
+        val titleAppearance: Int
+        val secondaryAppearance: Int
+        try {
+            primaryColor = ta.getColor(0, 0xFFFFFFFF.toInt())
+            secondaryColor = ta.getColor(1, 0xFFAAAAAA.toInt())
+            iconColor = ta.getColor(2, primaryColor)
+            titleAppearance = ta.getResourceId(3, 0)
+            secondaryAppearance = ta.getResourceId(4, 0)
+        } finally {
+            ta.recycle()
+        }
+
+        fun appendStyled(sb: SpannableStringBuilder, text: String, bold: Boolean, color: Int) {
+            val start = sb.length
+            sb.append(text)
+            val end = sb.length
+            sb.setSpan(ForegroundColorSpan(color), start, end, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+            if (bold) {
+                sb.setSpan(StyleSpan(Typeface.BOLD), start, end, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+        }
+
+        val padH = (24 * density).toInt()
+        val iconSize = (24 * density).toInt()
+        val iconMarginEnd = (16 * density).toInt()
+        val iconTopMargin = (2 * density).toInt()
+        val iconTint = ColorStateList.valueOf(iconColor)
+
+        val container = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(padH, (14 * density).toInt(), padH, (4 * density).toInt())
+        }
+
+        val waitingView = TextView(ctx).apply {
+            if (secondaryAppearance != 0) setTextAppearance(secondaryAppearance)
+            setTextColor(secondaryColor)
+            setLineSpacing(2f * density, 1f)
+            visibility = View.GONE
+        }
+        container.addView(waitingView)
+
+        val modeIcon = ImageView(ctx).apply {
+            imageTintList = iconTint
+            layoutParams = LinearLayout.LayoutParams(iconSize, iconSize).apply {
+                marginEnd = iconMarginEnd
+                topMargin = iconTopMargin
+            }
+        }
+        val modeTitleView = TextView(ctx).apply {
+            if (titleAppearance != 0) setTextAppearance(titleAppearance)
+            setTextColor(primaryColor)
+        }
+        val summarySubView = TextView(ctx).apply {
+            if (secondaryAppearance != 0) setTextAppearance(secondaryAppearance)
+            setTextColor(secondaryColor)
+            setLineSpacing(2f * density, 1f)
+            setPadding(0, (2 * density).toInt(), 0, 0)
+        }
+        val summaryCol = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            addView(modeTitleView)
+            addView(summarySubView)
+        }
+        val summaryRow = LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.TOP
+            addView(modeIcon)
+            addView(summaryCol)
+        }
+        container.addView(summaryRow)
+
+        val divider = View(ctx).apply {
+            setBackgroundColor(
+                ctx.getColor(
+                    com.android.settingslib.widget.theme.R.color.settingslib_materialColorOutlineVariant,
+                ),
+            )
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                maxOf(1, (1 * density).toInt()),
+            ).apply {
+                topMargin = (14 * density).toInt()
+                bottomMargin = (14 * density).toInt()
+            }
+        }
+        container.addView(divider)
+
+        val linksContainer = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+        container.addView(linksContainer)
+
+        class LinkRowViews(
+            val root: LinearLayout,
+            val icon: ImageView,
+            val title: TextView,
+            val meta: TextView,
+            val traffic: TextView,
+            var iconRes: Int = 0,
+        )
+
+        val linkRows = linkedMapOf<String, LinkRowViews>()
+
+        val scroll = ScrollView(ctx).apply { addView(container) }
+        val dialog = AlertDialog.Builder(ctx)
+            .setTitle(R.string.netbond_status_dialog_title)
+            .setView(scroll)
+            .setPositiveButton(R.string.netbond_status_close, null)
+            .setNeutralButton(R.string.netbond_status_internet_settings) { _, _ ->
+                runCatching {
+                    startActivity(Intent(android.provider.Settings.Panel.ACTION_INTERNET_CONNECTIVITY))
+                }.onFailure {
+                    runCatching {
+                        startActivity(Intent(android.provider.Settings.ACTION_WIRELESS_SETTINGS))
+                    }
+                }
+            }
+            .create()
+        detailsDialog = dialog
+
+        var lastModeIcon = 0
+        val update: () -> Unit = {
+            if (isAdded) {
+                val stats = state.stats
+                val mode = state.mode
+                val phase = state.phase
+                dialog.getButton(DialogInterface.BUTTON_NEUTRAL)?.visibility =
+                    if (stats.size < 2) View.VISIBLE else View.GONE
+
+                if (stats.isEmpty()) {
+                    waitingView.text = getString(
+                        if (phase == Phase.OFF) R.string.netbond_status_off
+                        else R.string.netbond_waiting_summary,
+                    )
+                    waitingView.visibility = View.VISIBLE
+                    summaryRow.visibility = View.GONE
+                    divider.visibility = View.GONE
+                    linksContainer.visibility = View.GONE
+                } else {
+                    waitingView.visibility = View.GONE
+                    summaryRow.visibility = View.VISIBLE
+                    divider.visibility = View.VISIBLE
+                    linksContainer.visibility = View.VISIBLE
+
+                    val expectedModeIcon = modeIconRes(mode)
+                    if (expectedModeIcon != lastModeIcon) {
+                        modeIcon.setImageResource(expectedModeIcon)
+                        lastModeIcon = expectedModeIcon
+                    }
+
+                    val modeSb = SpannableStringBuilder()
+                    appendStyled(modeSb, getString(modeName(mode)), bold = true, color = primaryColor)
+                    if (state.batterySaver) {
+                        val bsRes = if (mode == Mode.DATA_SAVER) {
+                            R.string.netbond_battery_saver_short
+                        } else {
+                            R.string.netbond_status_battery_saver
+                        }
+                        appendStyled(
+                            modeSb,
+                            " · ${getString(bsRes)}",
+                            bold = false,
+                            color = secondaryColor,
+                        )
+                    }
+                    modeTitleView.text = modeSb
+
+                    val down = stats.sumOf { it.rateIn }
+                    val up = stats.sumOf { it.rateOut }
+                    val totalSpeed = down + up
+                    val totalConns = stats.sumOf { it.active }
+                    val totalBytes = Stats.size(state.sessionBytes.toDouble())
+                    val connsText = resources.getQuantityString(
+                        R.plurals.netbond_open_connections,
+                        totalConns.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
+                        totalConns,
+                    )
+                    val summarySb = SpannableStringBuilder()
+                    appendStyled(summarySb, connsText, bold = true, color = primaryColor)
+                    appendStyled(summarySb, " · ", bold = false, color = secondaryColor)
+                    val transferredText = getString(R.string.netbond_details_transferred, totalBytes)
+                    val bytesStart = summarySb.length
+                    appendStyled(summarySb, transferredText, bold = false, color = secondaryColor)
+                    val bytesOffset = transferredText.indexOf(totalBytes)
+                    if (bytesOffset >= 0) {
+                        val bStart = bytesStart + bytesOffset
+                        val bEnd = bStart + totalBytes.length
+                        summarySb.setSpan(ForegroundColorSpan(primaryColor), bStart, bEnd, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+                        summarySb.setSpan(StyleSpan(Typeface.BOLD), bStart, bEnd, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    }
+                    summarySubView.text = summarySb
+
+                    val activeNames = stats.map { it.name }.toSet()
+                    linkRows.keys.filter { it !in activeNames }.forEach { removed ->
+                        linkRows.remove(removed)?.let { linksContainer.removeView(it.root) }
+                    }
+
+                    stats.forEachIndexed { index, s ->
+                        val row = linkRows.getOrPut(s.name) {
+                            val iconView = ImageView(ctx).apply {
+                                imageTintList = iconTint
+                                layoutParams = LinearLayout.LayoutParams(iconSize, iconSize).apply {
+                                    marginEnd = iconMarginEnd
+                                    topMargin = iconTopMargin
+                                }
+                            }
+                            val titleView = TextView(ctx).apply {
+                                if (titleAppearance != 0) setTextAppearance(titleAppearance)
+                            }
+                            val metaView = TextView(ctx).apply {
+                                if (secondaryAppearance != 0) {
+                                    setTextAppearance(secondaryAppearance)
+                                }
+                                setTextColor(secondaryColor)
+                                setPadding(0, (2 * density).toInt(), 0, 0)
+                            }
+                            val trafficView = TextView(ctx).apply {
+                                if (secondaryAppearance != 0) {
+                                    setTextAppearance(secondaryAppearance)
+                                }
+                                setPadding(0, (2 * density).toInt(), 0, 0)
+                            }
+                            val col = LinearLayout(ctx).apply {
+                                orientation = LinearLayout.VERTICAL
+                                layoutParams = LinearLayout.LayoutParams(
+                                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f,
+                                )
+                                addView(titleView)
+                                addView(metaView)
+                                addView(trafficView)
+                            }
+                            val root = LinearLayout(ctx).apply {
+                                orientation = LinearLayout.HORIZONTAL
+                                gravity = Gravity.TOP
+                                addView(iconView)
+                                addView(col)
+                            }
+                            linksContainer.addView(root)
+                            LinkRowViews(root, iconView, titleView, metaView, trafficView)
+                        }
+
+                        row.root.setPadding(
+                            0, 0, 0,
+                            if (index < stats.lastIndex) (14 * density).toInt() else 0,
+                        )
+                        val expectedIcon = linkIcon(s.type)
+                        if (expectedIcon != row.iconRes) {
+                            row.icon.setImageResource(expectedIcon)
+                            row.iconRes = expectedIcon
+                        }
+
+                        val statusBase = getString(when (s.status) {
+                            "up" -> R.string.netbond_network_up
+                            "checking" -> R.string.netbond_network_checking
+                            else -> R.string.netbond_network_no_internet
+                        })
+                        val titleSb = SpannableStringBuilder()
+                        appendStyled(titleSb, s.name, bold = true, color = primaryColor)
+                        appendStyled(titleSb, " · $statusBase", bold = false, color = secondaryColor)
+                        if (s.rtt > 0) {
+                            appendStyled(titleSb, " · ${s.rttString}", bold = false, color = secondaryColor)
+                        }
+                        row.title.text = titleSb
+
+                        val v4Up = s.state == "up"
+                        val v6Up = s.state6 == "up"
+                        val proto = when {
+                            v4Up && v6Up -> getString(R.string.netbond_status_ipv4_ipv6)
+                            v4Up -> getString(R.string.netbond_status_ipv4_only)
+                            v6Up -> getString(R.string.netbond_status_ipv6_only)
+                            else -> "--"
+                        }
+                        row.meta.text = if (totalSpeed > 0) {
+                            val share = if (s.ratio > 0) {
+                                s.ratio.toInt()
+                            } else {
+                                ((s.rateIn + s.rateOut) / totalSpeed * 100).toInt()
+                            }
+                            getString(R.string.netbond_details_meta, proto, share, s.active)
+                        } else {
+                            getString(R.string.netbond_details_meta_idle, proto, s.active)
+                        }
+
+                        val linkBytes = Stats.size(s.bytesIn.toDouble() + s.bytesOut)
+                        val trafficSb = SpannableStringBuilder()
+                        appendStyled(
+                            trafficSb,
+                            getString(
+                                R.string.netbond_network_rates,
+                                Stats.rate(s.rateIn),
+                                Stats.rate(s.rateOut),
+                            ),
+                            bold = true,
+                            color = primaryColor,
+                        )
+                        appendStyled(trafficSb, " · $linkBytes", bold = false, color = secondaryColor)
+                        row.traffic.text = trafficSb
+                    }
+                }
+            }
+        }
+
+        detailsUpdater = update
+        dialog.setOnDismissListener {
+            if (detailsDialog === dialog) {
+                detailsDialog = null
+                detailsUpdater = null
+            }
+        }
+        dialog.show()
+        update()
+    }
+
     private fun render() {
         if (!::mainSwitch.isInitialized) return
         val phase = state.phase
@@ -397,9 +749,13 @@ class NetBondFragment : DashboardFragment() {
             val row = networkRows.getOrPut(stat.name) {
                 Preference(preferenceScreen.context).apply {
                     key = "netbond_network_${stat.name}"
-                    isSelectable = false
+                    isSelectable = true
                     isPersistent = false
                     isIconSpaceReserved = true
+                    setOnPreferenceClickListener {
+                        showConnectionDetailsDialog()
+                        true
+                    }
                     networks.addPreference(this)
                 }
             }
@@ -423,6 +779,9 @@ class NetBondFragment : DashboardFragment() {
         findPreference<PreferenceCategory>("netbond_chart_category")?.isVisible = live
         statsGrid.update(
         if (detailsDialog?.isShowing == true) {
+        if (detailsDialog?.isShowing == true) {
+            detailsUpdater?.invoke()
+        }
     }
 
     companion object {
