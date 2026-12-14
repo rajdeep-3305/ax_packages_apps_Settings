@@ -56,6 +56,7 @@ class NetBondFragment : DashboardFragment() {
     private lateinit var mainSwitch: SettingsMainSwitchPreference
     private lateinit var statusPreference: Preference
     private lateinit var modePreference: ListPreference
+    private lateinit var statsGrid: NetBondStatsPreference
     private lateinit var networks: PreferenceCategory
     private val networkRows = linkedMapOf<String, Preference>()
     private var lastModeIconRes = 0
@@ -97,6 +98,7 @@ class NetBondFragment : DashboardFragment() {
         mainSwitch = findPreference<SettingsMainSwitchPreference>("netbond_enabled")!!
         statusPreference = findPreference<Preference>("netbond_status")!!
         modePreference = findPreference<ListPreference>("netbond_mode")!!
+        statsGrid = findPreference<NetBondStatsPreference>("netbond_stats_grid")!!
         networks = findPreference<PreferenceCategory>("netbond_networks")!!
         networkRows.clear()
         lastModeIconRes = 0
@@ -332,6 +334,9 @@ class NetBondFragment : DashboardFragment() {
         updateModeSummary(state.mode)
         modePreference.isEnabled = !isRestricted()
 
+        val down = stats.sumOf { it.rateIn }
+        val up = stats.sumOf { it.rateOut }
+
         findPreference<PreferenceCategory>("netbond_status_category")?.isVisible =
             consentPending || (phase != Phase.OFF && !(running && stats.size >= 2))
 
@@ -374,6 +379,12 @@ class NetBondFragment : DashboardFragment() {
 
         val live = running && stats.isNotEmpty()
         findPreference<PreferenceCategory>("netbond_statistics")!!.isVisible = live
+        networks.isVisible = live
+        statsGrid.update(
+            download = Stats.rate(down),
+            upload = Stats.rate(up),
+            transferred = Stats.size(state.sessionBytes.toDouble()),
+        )
         chart.isVisible = live
         val names = stats.map { it.name }.toSet()
         networkRows.keys.filter { it !in names }.forEach { name ->

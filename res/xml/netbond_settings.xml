@@ -39,6 +39,14 @@
             android:selectable="true" />
     </com.android.settingslib.widget.UntitledPreferenceCategory>
 
+    <PreferenceCategory
+        android:key="netbond_statistics"
+        android:title="@string/netbond_live_statistics">
+
+        <com.android.settings.netbond.NetBondStatsPreference
+            android:key="netbond_stats_grid"
+            android:selectable="false" />
+    </PreferenceCategory>
 
     <PreferenceCategory
         android:key="netbond_networks"

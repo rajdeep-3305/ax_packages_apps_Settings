@@ -53,6 +53,10 @@
     <string name="netbond_mode_saver_desc">Uses mobile data only when Wi\u2011Fi isn\u2019t working.</string>
     <string name="netbond_mode_split_desc">New connections take turns between your networks.</string>
 
+    <string name="netbond_live_statistics">Live statistics</string>
+    <string name="netbond_download_label">↓ Download</string>
+    <string name="netbond_upload_label">↑ Upload</string>
+    <string name="netbond_transferred">Transferred this session</string>
     <string name="netbond_networks">Networks</string>
     <string name="netbond_network_checking">Checking internet access</string>
     <string name="netbond_network_no_internet">No internet access</string>
