@@ -66,6 +66,14 @@
 
     </PreferenceCategory>
 
+    <PreferenceCategory
+        android:key="netbond_chart_category"
+        android:title="@string/netbond_last_minute">
+
+        <com.android.settings.netbond.NetBondChartPreference
+            android:key="netbond_chart"
+            android:selectable="false" />
+    </PreferenceCategory>
 
     <com.android.settingslib.widget.FooterPreference
         android:key="netbond_footer"

@@ -58,6 +58,7 @@ class NetBondFragment : DashboardFragment() {
     private lateinit var modePreference: ListPreference
     private lateinit var statsGrid: NetBondStatsPreference
     private lateinit var networks: PreferenceCategory
+    private lateinit var chart: NetBondChartPreference
     private val networkRows = linkedMapOf<String, Preference>()
     private var lastModeIconRes = 0
     private var lastStatusIconRes = 0
@@ -100,6 +101,7 @@ class NetBondFragment : DashboardFragment() {
         modePreference = findPreference<ListPreference>("netbond_mode")!!
         statsGrid = findPreference<NetBondStatsPreference>("netbond_stats_grid")!!
         networks = findPreference<PreferenceCategory>("netbond_networks")!!
+        chart = findPreference<NetBondChartPreference>("netbond_chart")!!
         networkRows.clear()
         lastModeIconRes = 0
         lastStatusIconRes = 0
@@ -418,6 +420,9 @@ class NetBondFragment : DashboardFragment() {
                 else -> rates
             }
         }
+        findPreference<PreferenceCategory>("netbond_chart_category")?.isVisible = live
+        statsGrid.update(
+        if (detailsDialog?.isShowing == true) {
     }
 
     companion object {
