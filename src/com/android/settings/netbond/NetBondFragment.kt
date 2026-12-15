@@ -795,13 +795,9 @@ class NetBondFragment : DashboardFragment() {
             val row = networkRows.getOrPut(stat.name) {
                 Preference(preferenceScreen.context).apply {
                     key = "netbond_network_${stat.name}"
-                    isSelectable = true
+                    isSelectable = false
                     isPersistent = false
                     isIconSpaceReserved = true
-                    setOnPreferenceClickListener {
-                        showConnectionDetailsDialog()
-                        true
-                    }
                     networks.addPreference(this)
                 }
             }
