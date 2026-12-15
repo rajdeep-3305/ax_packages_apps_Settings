@@ -19,7 +19,7 @@ package com.android.settings.netbond
 
 import android.content.Context
 import android.content.Intent
-import android.graphics.drawable.Drawable
+import android.content.pm.ResolveInfo
 import android.os.Bundle
 import android.os.UserManager
 import android.view.Menu
@@ -42,7 +42,7 @@ import org.netbond.client.NetBondContract
 
 class NetBondAppsFragment : SettingsPreferenceFragment(), SearchView.OnQueryTextListener {
 
-    private class App(val pkg: String, val label: String, val icon: Drawable)
+    private class App(val pkg: String, val label: String, val resolveInfo: ResolveInfo)
 
     private lateinit var client: NetBondClient
     private var excluded = emptySet<String>()
@@ -74,6 +74,7 @@ class NetBondAppsFragment : SettingsPreferenceFragment(), SearchView.OnQueryText
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        setLoading(true, false)
         val appContext = requireContext().applicationContext
         val app = client
         viewLifecycleOwner.lifecycleScope.launch {
@@ -81,7 +82,17 @@ class NetBondAppsFragment : SettingsPreferenceFragment(), SearchView.OnQueryText
                 app.state().excludedApps to loadLaunchableApps(appContext)
             }
             excluded = current
-            show(apps)
+            val rows = show(apps)
+            setLoading(false, false)
+            val pm = appContext.packageManager
+            for (batch in rows.chunked(12)) {
+                val icons = withContext(Dispatchers.IO) {
+                    batch.map { (entry, pref) -> pref to entry.resolveInfo.loadIcon(pm) }
+                }
+                for ((pref, icon) in icons) {
+                    pref.icon = icon
+                }
+            }
         }
     }
 
@@ -137,31 +148,35 @@ class NetBondAppsFragment : SettingsPreferenceFragment(), SearchView.OnQueryText
         return true
     }
 
-    private fun show(apps: List<App>) {
-        val list = findPreference<PreferenceCategory>(KEY_LIST) ?: return
+    private fun show(apps: List<App>): List<Pair<App, SwitchPreferenceCompat>> {
+        val list = findPreference<PreferenceCategory>(KEY_LIST) ?: return emptyList()
         list.removeAll()
         listed = apps.mapTo(HashSet()) { it.pkg }
         val checked = (restored ?: excluded).filterTo(HashSet()) { it in listed }
         chosen = checked
         val restricted = requireContext().getSystemService(UserManager::class.java)
             ?.hasUserRestriction(UserManager.DISALLOW_CONFIG_VPN) == true
-        apps.sortedWith(compareByDescending<App> { it.pkg in checked }.thenBy { it.label.lowercase() })
-            .forEachIndexed { index, entry ->
-                list.addPreference(SwitchPreferenceCompat(list.context).apply {
-                    key = "netbond_app_${entry.pkg}"
-                    isPersistent = false
-                    order = index
-                    title = entry.label
-                    icon = entry.icon
-                    isChecked = entry.pkg in checked
-                    isEnabled = !restricted
-                    setOnPreferenceChangeListener { _, value ->
-                        if (value as Boolean) checked.add(entry.pkg) else checked.remove(entry.pkg)
-                        true
-                    }
-                })
+        val rows = apps.sortedWith(
+            compareByDescending<App> { it.pkg in checked }.thenBy { it.label.lowercase() }
+        ).mapIndexed { index, entry ->
+            val pref = SwitchPreferenceCompat(list.context).apply {
+                key = "netbond_app_${entry.pkg}"
+                isPersistent = false
+                isIconSpaceReserved = true
+                order = index
+                title = entry.label
+                isChecked = entry.pkg in checked
+                isEnabled = !restricted
+                setOnPreferenceChangeListener { _, value ->
+                    if (value as Boolean) checked.add(entry.pkg) else checked.remove(entry.pkg)
+                    true
+                }
             }
+            list.addPreference(pref)
+            entry to pref
+        }
         filter()
+        return rows
     }
 
     private fun filter() {
@@ -179,7 +194,7 @@ class NetBondAppsFragment : SettingsPreferenceFragment(), SearchView.OnQueryText
             .distinctBy { it.activityInfo.packageName }
             .filter { it.activityInfo.packageName != appContext.packageName }
             .filter { it.activityInfo.packageName != NetBondContract.PACKAGE }
-            .map { App(it.activityInfo.packageName, it.loadLabel(pm).toString(), it.loadIcon(pm)) }
+            .map { App(it.activityInfo.packageName, it.loadLabel(pm).toString(), it) }
     }
 
     private companion object {
