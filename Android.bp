@@ -142,6 +142,7 @@ android_library {
         "ax_easteregg",
         "ax_settings_res",
         "AxionPartsLib",
+        "netbond-client",
     ],
 
     plugins: [
@@ -194,6 +195,7 @@ android_app {
     required: [
         "privapp_whitelist_com.android.settings",
         "settings-platform-compat-config",
+        "NetworkBonding",
     ],
     static_libs: ["Settings-core"],
     uses_libs: ["org.apache.http.legacy"],
